@@ -1,0 +1,145 @@
+name: Examples print what their C programs print
+
+# Each file of src/bin ports a C program of MobilityDB's meos/examples. The job derives libmeos at
+# MobilityDB master through the shared provision-meos action, takes the object layer of meos-rs, and
+# runs each C program and its Rust port in a copy of meos/examples, the data every binding's
+# examples read: the two must print the same lines and write the same files.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # MobilityDB master and meos-rs move without this repository: a daily run is what notices.
+  schedule:
+    - cron: '53 7 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+
+    # The database of the programs that store their data in one, MobilityDB master as its image
+    # carries it. The port is not 5432, which the PostgreSQL provision-meos installs may take.
+    services:
+      mobilitydb:
+        image: mobilitydb/mobilitydb:18-3.7-master
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: examples
+        ports:
+          - 55432:5432
+        options: >-
+          --health-cmd "pg_isready -h localhost -U postgres -d examples"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 30
+
+    env:
+      CONNINFO: host=localhost port=55432 user=postgres password=postgres dbname=examples
+      PKG_CONFIG_PATH: /usr/local/lib/pkgconfig
+      LD_LIBRARY_PATH: /usr/local/lib
+
+    steps:
+      - name: Name git's default branch
+        run: git config --global init.defaultBranch main
+
+      - name: Checkout the examples
+        uses: actions/checkout@v7
+        with:
+          path: meos-rs-examples
+
+      # The object layer the programs use, without the submodules of the crate
+      - name: Checkout meos-rs beside them
+        uses: actions/checkout@v7
+        with:
+          repository: MobilityDB/meos-rs
+          ref: refs/pull/32/head
+          path: meos-rs
+
+      - name: Provision MEOS catalog + libmeos
+        id: provision
+        uses: MobilityDB/MEOS-API/.github/actions/provision-meos@master
+        with:
+          mobilitydb-ref: master
+          build-libmeos: "true"
+
+      # The geometry type of the object layer is the one of the geos crate
+      - name: Install GEOS
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --fix-missing libgeos-dev
+
+      - name: Lint the programs
+        working-directory: meos-rs-examples
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Create the MobilityDB extension
+        run: psql "$CONNINFO" -c "CREATE EXTENSION IF NOT EXISTS mobilitydb CASCADE"
+
+      - name: The examples print what the C programs they port print
+        run: >-
+          python3 meos-rs-examples/tools/compare_examples.py --conninfo "$CONNINFO"
+          "${{ steps.provision.outputs.mobilitydb-src }}"
+
+  memory:
+    runs-on: ubuntu-latest
+    env:
+      PKG_CONFIG_PATH: /usr/local/lib/pkgconfig
+      LD_LIBRARY_PATH: /usr/local/lib
+
+    steps:
+      - name: Name git's default branch
+        run: git config --global init.defaultBranch main
+
+      - name: Checkout the examples
+        uses: actions/checkout@v7
+        with:
+          path: meos-rs-examples
+
+      # The object layer the programs use, without the submodules of the crate
+      - name: Checkout meos-rs beside them
+        uses: actions/checkout@v7
+        with:
+          repository: MobilityDB/meos-rs
+          ref: refs/pull/32/head
+          path: meos-rs
+
+      - name: Provision MEOS catalog + libmeos
+        id: provision
+        uses: MobilityDB/MEOS-API/.github/actions/provision-meos@master
+        with:
+          mobilitydb-ref: master
+          build-libmeos: "true"
+
+      - name: Install GEOS and valgrind
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --fix-missing libgeos-dev valgrind
+
+      - name: Build the programs
+        working-directory: meos-rs-examples
+        run: cargo build
+
+      # valgrind fails the step on a definite leak or an invalid access; .github/valgrind.supp names
+      # what MEOS keeps per thread. The first three trips make every call of the BerlinMOD programs,
+      # and 05_berlinmod_disassemble writes the instants 03_berlinmod_assemble reads.
+      - name: The programs that need no database free what they allocate
+        working-directory: ${{ steps.provision.outputs.mobilitydb-src }}/meos/examples
+        run: |
+          head -4 data/berlinmod_trips.csv > trips.csv
+          mv trips.csv data/berlinmod_trips.csv
+          for program in 01_hello_world 01_hello_world_geodetic 02_ais_read 03_ais_assemble \
+              04_ais_stream_file 05_berlinmod_disassemble 03_berlinmod_assemble 06_berlinmod_clip \
+              07_berlinmod_tile 08_berlinmod_simplify 09_berlinmod_aggregate ais_transform \
+              floatspanset_agg geo_inout; do
+            echo "::group::$program"
+            valgrind --error-exitcode=1 --leak-check=full --errors-for-leak-kinds=definite \
+              --suppressions="$GITHUB_WORKSPACE/meos-rs-examples/.github/valgrind.supp" \
+              "$GITHUB_WORKSPACE/meos-rs-examples/target/debug/$program"
+            echo "::endgroup::"
+          done
