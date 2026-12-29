@@ -41,7 +41,7 @@ fn main() {
     let mut extent: *mut sys::STBox = null_mut();
     let mut count: *mut sys::SkipList = null_mut();
     let (records, _) = read_trips(|_, trip| {
-        let hours = trip.time().tprecision(TimeDelta::hours(1), origin);
+        let hours = trip.time().tprecision(TimeDelta::hours(1), origin, "UTC");
         unsafe {
             extent = sys::tspatial_extent_transfn(extent, trip.inner());
             count = sys::tstzspanset_tcount_transfn(count, hours.inner());
