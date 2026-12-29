@@ -57,6 +57,20 @@ extension, whose connection string is their argument, such as
 `"host=localhost user=postgres dbname=test"`. They create the tables `AISInstants`
 and `AISTrips` again.
 
+## Notebook
+
+[Getting started](./notebooks/01-getting-started.ipynb) reads a moving point, computes its length and
+its speed, moves it in time and clips it to a polygon. It runs in Jupyter on the kernel
+[evcxr](https://github.com/evcxr/evcxr), with the libraries of the programs. The kernel finds the
+standard library of Rust through `LD_LIBRARY_PATH`:
+
+```shell
+cargo install evcxr_jupyter --version 0.23.0 --locked
+evcxr_jupyter --install
+export LD_LIBRARY_PATH="$(rustc --print target-libdir):$LD_LIBRARY_PATH"
+jupyter lab notebooks/01-getting-started.ipynb
+```
+
 ## Comparing the programs with their C programs
 
 `tools/compare_examples.py` runs each C program and its Rust port and fails when their output
