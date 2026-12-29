@@ -97,7 +97,7 @@ fn main() {
     // The value and time tiles of the speed of the trips
     let extent: TBox = "TBox XT([0, 35),[2020-06-01, 2020-06-05))".parse().unwrap();
     let first_day = Utc.with_ymd_and_hms(2020, 6, 1, 0, 0, 0).unwrap();
-    let speed_tiles = extent.value_time_tiles_float(10.0, TimeDelta::days(1), 0.0, first_day, true);
+    let speed_tiles = extent.value_time_tiles_float(10.0, TimeDelta::days(1), 0.0, first_day, true, "UTC");
 
     let mut trip_totals = vec![Total::EMPTY; trip_tiles.len()];
     let mut speed_totals = vec![Total::EMPTY; speed_tiles.len()];
