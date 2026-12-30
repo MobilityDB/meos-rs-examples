@@ -87,8 +87,11 @@ jobs:
           "${{ steps.provision.outputs.mobilitydb-src }}"
 
       # The kernel cuts what a cell prints into pieces as it comes, so the pieces are joined
-      - name: The getting-started notebook prints what it holds
+      - name: The notebooks print what they hold
         working-directory: meos-rs-examples
+        env:
+          MEOS_EXAMPLES: ${{ steps.provision.outputs.mobilitydb-src }}/meos/examples
+          DATABASE_URL: ${{ env.CONNINFO }}
         run: |
           cargo install evcxr_jupyter --version 0.23.0 --locked
           evcxr_jupyter --install
@@ -96,14 +99,16 @@ jobs:
           "$RUNNER_TEMP/jupyter/bin/pip" install nbconvert ipykernel
           LD_LIBRARY_PATH="$(rustc --print target-libdir):$LD_LIBRARY_PATH" \
             "$RUNNER_TEMP/jupyter/bin/jupyter" nbconvert --to notebook --execute \
-            --output-dir "$RUNNER_TEMP" notebooks/01-getting-started.ipynb
+            --output-dir "$RUNNER_TEMP" notebooks/*.ipynb
           printed() {
             jq -j '.cells[].outputs[]? | select(.name == "stdout") | .text | add' "$1"
           }
-          printed notebooks/01-getting-started.ipynb > "$RUNNER_TEMP/held.txt"
-          printed "$RUNNER_TEMP/01-getting-started.ipynb" > "$RUNNER_TEMP/printed.txt"
-          test -s "$RUNNER_TEMP/held.txt"
-          diff "$RUNNER_TEMP/held.txt" "$RUNNER_TEMP/printed.txt"
+          for notebook in notebooks/*.ipynb; do
+            printed "$notebook" > "$RUNNER_TEMP/held.txt"
+            printed "$RUNNER_TEMP/$(basename "$notebook")" > "$RUNNER_TEMP/printed.txt"
+            test -s "$RUNNER_TEMP/held.txt"
+            diff "$RUNNER_TEMP/held.txt" "$RUNNER_TEMP/printed.txt"
+          done
 
   memory:
     runs-on: ubuntu-latest
