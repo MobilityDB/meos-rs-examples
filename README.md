@@ -57,18 +57,24 @@ extension, whose connection string is their argument, such as
 `"host=localhost user=postgres dbname=test"`. They create the tables `AISInstants`
 and `AISTrips` again.
 
-## Notebook
+## Notebooks
 
-[Getting started](./notebooks/01-getting-started.ipynb) reads a moving point, computes its length and
-its speed, moves it in time and clips it to a polygon. It runs in Jupyter on the kernel
-[evcxr](https://github.com/evcxr/evcxr), with the libraries of the programs. The kernel finds the
-standard library of Rust through `LD_LIBRARY_PATH`:
+| Notebook | What it does |
+|---|---|
+| [Getting started](./notebooks/01-getting-started.ipynb) | Reads a moving point, computes its length and its speed, moves it in time and clips it to a polygon |
+| [The trips of ships](./notebooks/02-ais.ipynb) | Assembles AIS records into trips, draws them and stores them in a MobilityDB database |
+| [The trips of cars in Brussels](./notebooks/03-berlinmod.ipynb) | Draws BerlinMOD trips, clips them to the communes, simplifies them, counts them by the hour and splits them into tiles |
+
+They run in Jupyter on the kernel [evcxr](https://github.com/evcxr/evcxr), with the libraries of the
+programs, and read the data of a clone of MobilityDB beside this repository, or in the folder that the
+environment variable `MEOS_EXAMPLES` names. The kernel finds the standard library of Rust through
+`LD_LIBRARY_PATH`:
 
 ```shell
 cargo install evcxr_jupyter --version 0.23.0 --locked
 evcxr_jupyter --install
 export LD_LIBRARY_PATH="$(rustc --print target-libdir):$LD_LIBRARY_PATH"
-jupyter lab notebooks/01-getting-started.ipynb
+jupyter lab notebooks
 ```
 
 ## Comparing the programs with their C programs
