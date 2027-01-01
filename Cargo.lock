@@ -258,27 +258,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "geos"
-version = "11.3.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7b131d80ad838c8e5b9e0d31482f893961267fbd29903ea1b6a1565d814b07e5"
-dependencies = [
- "geos-sys",
- "libc",
-]
-
-[[package]]
-name = "geos-sys"
-version = "2.0.10"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1bd0fc1bcdc69e16138f10ea038a3ef9f83931eb0d75a903543ca683e8b75d56"
-dependencies = [
- "libc",
- "pkg-config",
- "semver",
-]
-
-[[package]]
 name = "getrandom"
 version = "0.4.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -403,7 +382,6 @@ dependencies = [
  "bitmask-enum",
  "chrono",
  "csv",
- "geos",
  "meos-sys",
  "paste",
 ]
@@ -414,7 +392,6 @@ version = "0.1.0"
 dependencies = [
  "chrono",
  "csv",
- "geos",
  "meos",
  "postgres",
 ]
@@ -641,12 +618,6 @@ name = "scopeguard"
 version = "1.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "94143f37725109f92c262ed2cf5e59bce7498c01bcc1502d7b9afe439a4e9f49"
-
-[[package]]
-name = "semver"
-version = "1.0.28"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8a7852d02fc848982e0c167ef163aaff9cd91dc640ba85e263cb1ce46fae51cd"
 
 [[package]]
 name = "serde"
