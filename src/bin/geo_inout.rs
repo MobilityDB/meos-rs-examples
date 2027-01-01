@@ -24,38 +24,13 @@
  *****************************************************************************/
 
 //! Port of `meos/examples/geo_inout.c`: geometries are written as WKT, `GeoJSON` and `HexEWKB` and
-//! read back. The geometries of the crate are those of the `geos` crate, so the program reads and
-//! writes the ones of MEOS with the functions of `meos::sys`.
-//! `Geo` frees its geometry as #Owned of the crate does.
+//! read back.
 
-use std::{
-    ffi::CString,
-    ptr::{addr_of_mut, null},
-};
-
-use common::text;
-use meos::{meos_initialize, sys};
-
-/// A geometry of MEOS, freed when dropped.
-struct Geo(*mut sys::GSERIALIZED);
-
-impl Drop for Geo {
-    fn drop(&mut self) {
-        unsafe { sys::meos_free(self.0.cast()) };
-    }
-}
-
-/// Reads a geometry with `read`, a function of MEOS that reads a text.
-fn read(string: &str, read: impl FnOnce(*const std::ffi::c_char) -> *mut sys::GSERIALIZED) -> Geo {
-    let string = CString::new(string).unwrap();
-    let geo = read(string.as_ptr());
-    assert!(!geo.is_null(), "MEOS reads no geometry");
-    Geo(geo)
-}
+use meos::{meos_initialize, Geometry, WKBVariant};
 
 /// Prints an error when the geometry read back from a format is not the one written.
-fn check(geo: &Geo, back: &Geo, format: &str, wkt: &str, written: &str) {
-    if !unsafe { sys::geo_same(geo.0, back.0) } {
+fn check(geo: &Geometry, back: &Geometry, format: &str, wkt: &str, written: &str) {
+    if geo != back {
         println!("ERROR: Distinct input and output geometries in {format}\n{wkt}\n{written}");
     }
 }
@@ -67,22 +42,20 @@ fn main() {
         ("Linestring", "Linestring(1 1,2 2,1 1)"),
         ("Polygon", "Polygon((1 1,1 2,2 2,2 1,1 1))"),
     ] {
-        let mut size = 0;
-        let size = addr_of_mut!(size);
         // The geometry is in SRID 4326, the one a GeoJSON geometry is in
-        let geo = read(wkt, |s| unsafe { sys::geo_from_text(s, 4326) });
+        let geo = Geometry::from_text(wkt, 4326).unwrap();
 
         // WKT does not state the SRID
-        let as_text = unsafe { text(sys::geo_as_text(geo.0, 6, size)) };
-        let back = read(&as_text, |s| unsafe { sys::geo_from_text(s, 4326) });
+        let as_text = geo.as_text(6);
+        let back = Geometry::from_text(&as_text, 4326).unwrap();
         check(&geo, &back, "WKT", wkt, &as_text);
 
-        let geojson = unsafe { text(sys::geo_as_geojson(geo.0, 1, 6, null(), size)) };
-        let back = read(&geojson, |s| unsafe { sys::geo_from_geojson(s) });
+        let geojson = geo.as_geo_json(1, 6, None);
+        let back = Geometry::from_geo_json(&geojson).unwrap();
         check(&geo, &back, "GeoJSON", wkt, &geojson);
 
-        let hexwkb = unsafe { text(sys::geo_as_hexewkb(geo.0, sys::WKB_XDR as u8, size)) };
-        let back = read(&hexwkb, |s| unsafe { sys::geom_from_hexewkb(s) });
+        let hexwkb = geo.as_hexewkb(WKBVariant::XDR);
+        let back = Geometry::from_hexewkb(&hexwkb).unwrap();
         check(&geo, &back, "HexEWKB", wkt, &hexwkb);
 
         // The C program rules a title one character shorter

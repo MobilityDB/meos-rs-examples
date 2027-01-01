@@ -68,12 +68,6 @@ jobs:
           mobilitydb-ref: master
           build-libmeos: "true"
 
-      # The geometry type of the object layer is the one of the geos crate
-      - name: Install GEOS
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --fix-missing libgeos-dev
-
       - name: Lint the programs
         working-directory: meos-rs-examples
         run: cargo clippy --all-targets -- -D warnings
@@ -140,10 +134,10 @@ jobs:
           mobilitydb-ref: master
           build-libmeos: "true"
 
-      - name: Install GEOS and valgrind
+      - name: Install valgrind
         run: |
           sudo apt-get update
-          sudo apt-get install -y --fix-missing libgeos-dev valgrind
+          sudo apt-get install -y --fix-missing valgrind
 
       - name: Build the programs
         working-directory: meos-rs-examples

@@ -25,7 +25,7 @@ files and the expandable sequences. The programs use the object layer of meos-rs
 
 ## Running a program
 
-The programs use the GEOS library, a clone of meos-rs beside the one of this repository, and MEOS built with every type family from the master branch of MobilityDB, which `pkg-config` finds
+The programs use a clone of meos-rs beside the one of this repository, and MEOS built with every type family from the master branch of MobilityDB, which `pkg-config` finds
 under the name `meos`:
 
 ```shell

@@ -31,8 +31,7 @@
 use std::time::Instant;
 
 use common::{print_elapsed, read_csv, read_trips};
-use geos::Geometry;
-use meos::{TGeoTrait as _, TGeomPoint};
+use meos::{Geometry, TGeoTrait as _, TGeomPoint};
 
 const NUM_VEHICLES: usize = 5;
 const NUM_COMMUNES: usize = 19;
@@ -75,12 +74,12 @@ fn main() {
     let start = Instant::now();
     let mut communes = Vec::new();
     let (records, _) = read_csv("data/brussels_communes.csv", 4, |_, record| {
-        communes.push(Geometry::new_from_hex(record[3].as_bytes()).unwrap());
+        communes.push(Geometry::from_hexewkb(&record[3]).unwrap());
     });
     println!("{records} commune records read");
     let mut region = None;
     read_csv("data/brussels_region.csv", 2, |_, record| {
-        region = Some(Geometry::new_from_hex(record[1].as_bytes()).unwrap());
+        region = Some(Geometry::from_hexewkb(&record[1]).unwrap());
     });
     let region = region.expect("the file holds the region");
     println!("Brussels region record read");

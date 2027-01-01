@@ -28,7 +28,7 @@
 //! instants. #read_ais of `common` reads the records.
 
 use common::read_ais;
-use meos::{TFloat, TGeoTrait as _, TGeogPoint};
+use meos::{TFloat, TGeogPoint};
 
 fn main() {
     let (records, nulls) = read_ais(|n, record| {
@@ -38,7 +38,7 @@ fn main() {
             println!(
                 "MMSI: {}, Location: {} SOG : {sog:.2}",
                 record.mmsi,
-                location.as_wkt(2)
+                location.as_text(2)
             );
         }
     });
